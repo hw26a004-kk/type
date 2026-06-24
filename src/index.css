@@ -1,0 +1,106 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=VT323&display=swap');
+
+@theme {
+  --font-retro: "DotGothic16", "VT323", monospace;
+  --font-press-start: "Press Start 2P", monospace;
+}
+
+body {
+  background-color: #0c0c0c;
+  color: #f3f4f6;
+  font-family: var(--font-retro);
+  image-rendering: pixelated;
+}
+
+/* レトロな点滅アニメーション */
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.animate-blink {
+  animation: blink 1s infinite;
+}
+
+/* ダメージ時の赤フラッシュ */
+@keyframes flash-red {
+  0% { background-color: rgba(239, 68, 68, 0.4); }
+  100% { background-color: transparent; }
+}
+
+.flash-red-effect {
+  animation: flash-red 0.15s ease-out 2;
+}
+
+/* モンスターが攻撃する時のシェイク */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-8px); }
+  40%, 80% { transform: translateX(8px); }
+}
+
+.animate-shake {
+  animation: shake 0.3s ease-in-out;
+}
+
+/* 斬撃エフェクト */
+@keyframes slash {
+  0% { transform: scaleX(0) rotate(-15deg); opacity: 1; }
+  100% { transform: scaleX(1.2) rotate(-15deg); opacity: 0; }
+}
+
+.animate-slash {
+  animation: slash 0.3s ease-out forwards;
+}
+
+/* ドット絵風の枠線 */
+.pixel-border {
+  border: 4px solid #fff;
+  box-shadow: 
+    0 -4px 0 -2px #0c0c0c, 0 4px 0 -2px #0c0c0c,
+    -4px 0 0 -2px #0c0c0c, 4px 0 0 -2px #0c0c0c,
+    0 -4px 0 0px #fff, 0 4px 0 0px #fff,
+    -4px 0 0 0px #fff, 4px 0 0 0px #fff,
+    inset 0 0 0 2px #000;
+  background-color: #000;
+}
+
+.pixel-border-gold {
+  border: 4px solid #ffd700;
+  box-shadow: 
+    0 -4px 0 -2px #0c0c0c, 0 4px 0 -2px #0c0c0c,
+    -4px 0 0 -2px #0c0c0c, 4px 0 0 -2px #0c0c0c,
+    0 -4px 0 0px #ffd700, 0 4px 0 0px #ffd700,
+    -4px 0 0 0px #ffd700, 4px 0 0 0px #ffd700,
+    inset 0 0 0 2px #000;
+  background-color: #050505;
+}
+
+.pixel-button {
+  background-color: #1f2937;
+  color: #fff;
+  border: 4px solid #fff;
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: all 0.1s;
+}
+
+.pixel-button:hover {
+  background-color: #374151;
+  transform: scale(1.05);
+}
+
+.pixel-button:active {
+  transform: scale(0.95);
+}
+
+/* 勇者の呼吸（待機）アニメーション */
+@keyframes breathing {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(4px); }
+}
+
+.animate-breathing {
+  animation: breathing 1.5s ease-in-out infinite;
+}

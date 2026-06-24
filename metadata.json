@@ -1,0 +1,6 @@
+{
+  "name": "タイピングゲーム",
+  "description": "タイピング練習ができるゲームの仕様書と設計",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
