@@ -39,27 +39,296 @@ export class SoundEngine {
 
   // --- 効果音の再生 (Web Audio API によるリアルタイム合成) ---
 
-  // タイピング音 (カチャッ)
+  // タイピング音 (斬るような風切り音と金属が擦れ合う鋭いサウンド)
   playTypeSound() {
     if (this.isMuted) return;
     this.initContext();
     if (!this.ctx) return;
 
+    const now = this.ctx.currentTime;
+
+    // 1. 金属的な鋭い高周波の響き（鋭く立ち上がる高域サイン波のスライド）
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(2200, now);
+    osc.frequency.exponentialRampToValueAtTime(7500, now + 0.04);
 
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(800, this.ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(1500, this.ctx.currentTime + 0.05);
-
-    gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.05);
+    gain.gain.setValueAtTime(0.025, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
 
     osc.connect(gain);
     gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.04);
 
-    osc.start();
-    osc.stop(this.ctx.currentTime + 0.05);
+    // 2. シュッという鋭い風切り音（短いホワイトノイズの帯域制限バースト）
+    const bufferSize = this.ctx.sampleRate * 0.04; // 0.04秒の超短ノイズ
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(3500, now);
+    filter.frequency.exponentialRampToValueAtTime(5500, now + 0.04);
+
+    const noiseGain = this.ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.035, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+
+    noise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(this.ctx.destination);
+
+    noise.start(now);
+    noise.stop(now + 0.04);
+  }
+
+  // モンスター登場時の鳴き声 (Web Audio API リアルタイム合成)
+  playMonsterRoar(pixelType: string) {
+    if (this.isMuted) return;
+    this.initContext();
+    if (!this.ctx) return;
+
+    const now = this.ctx.currentTime;
+
+    switch (pixelType) {
+      case 'slime': {
+        // ぷにゅっ、クチュッ（愛嬌のある粘性液体のつぶれる音）
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(280, now + 0.12);
+        osc.frequency.exponentialRampToValueAtTime(70, now + 0.28);
+
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.28);
+        break;
+      }
+      case 'ghost': {
+        // ヒュウウウ…（ビブラートを強くかけた不気味な浮遊霊の声）
+        const osc = this.ctx.createOscillator();
+        const lfo = this.ctx.createOscillator();
+        const lfoGain = this.ctx.createGain();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(550, now);
+        osc.frequency.linearRampToValueAtTime(750, now + 0.45);
+
+        lfo.type = 'sine';
+        lfo.frequency.setValueAtTime(8, now); // 8Hz
+        lfoGain.gain.setValueAtTime(25, now); // 25Hzの揺れ幅
+
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        lfo.start(now);
+        osc.start(now);
+        lfo.stop(now + 0.45);
+        osc.stop(now + 0.45);
+        break;
+      }
+      case 'skeleton': {
+        // カカタカタッ（乾いた骨がぶつかり合うパーカッシブな音）
+        const times = [0, 0.05, 0.10, 0.15];
+        times.forEach((delay) => {
+          const osc = this.ctx!.createOscillator();
+          const gain = this.ctx!.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(450, now + delay);
+          osc.frequency.exponentialRampToValueAtTime(120, now + delay + 0.04);
+
+          gain.gain.setValueAtTime(0.1, now + delay);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.04);
+
+          osc.connect(gain);
+          gain.connect(this.ctx!.destination);
+          osc.start(now + delay);
+          osc.stop(now + delay + 0.04);
+        });
+        break;
+      }
+      case 'golem': {
+        // ズゴゴゴ…（重厚な岩石が擦れるような極低音ノイズ）
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(55, now);
+        osc.frequency.linearRampToValueAtTime(40, now + 0.55);
+
+        const bufferSize = this.ctx.sampleRate * 0.55;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(130, now);
+
+        const noiseGain = this.ctx.createGain();
+        noiseGain.gain.setValueAtTime(0.18, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+        noise.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(this.ctx.destination);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        noise.start(now);
+        osc.stop(now + 0.55);
+        noise.stop(now + 0.55);
+        break;
+      }
+      case 'demon': {
+        // グオオオ…（デチューンをかけた悪魔の低い邪悪な咆哮）
+        const osc1 = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc1.type = 'sawtooth';
+        osc1.frequency.setValueAtTime(85, now);
+        osc1.frequency.linearRampToValueAtTime(55, now + 0.65);
+
+        osc2.type = 'sawtooth';
+        osc2.frequency.setValueAtTime(87, now);
+        osc2.frequency.linearRampToValueAtTime(57, now + 0.65);
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(350, now);
+
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + 0.65);
+        osc2.stop(now + 0.65);
+        break;
+      }
+      case 'dragon':
+      case 'king_dragon': {
+        // グォオオオオオン！（迫力満点の破滅竜の咆哮。デチューン鋸歯状波＋風切り帯域ノイズ）
+        const osc1 = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc1.type = 'sawtooth';
+        osc1.frequency.setValueAtTime(110, now);
+        osc1.frequency.linearRampToValueAtTime(65, now + 0.85);
+
+        osc2.type = 'sawtooth';
+        osc2.frequency.setValueAtTime(113, now);
+        osc2.frequency.linearRampToValueAtTime(68, now + 0.85);
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(550, now);
+
+        const bufferSize = this.ctx.sampleRate * 0.85;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const noiseFilter = this.ctx.createBiquadFilter();
+        noiseFilter.type = 'bandpass';
+        noiseFilter.frequency.setValueAtTime(750, now);
+        noiseFilter.frequency.exponentialRampToValueAtTime(250, now + 0.85);
+
+        const noiseGain = this.ctx.createGain();
+        noiseGain.gain.setValueAtTime(0.16, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        noise.connect(noiseFilter);
+        noiseFilter.connect(noiseGain);
+        noiseGain.connect(this.ctx.destination);
+
+        osc1.start(now);
+        osc2.start(now);
+        noise.start(now);
+        osc1.stop(now + 0.85);
+        osc2.stop(now + 0.85);
+        noise.stop(now + 0.85);
+        break;
+      }
+      default: {
+        // goblin / orc / mimic など（ギャアアッという耳障りな叫び声）
+        const osc1 = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc1.type = 'sawtooth';
+        osc1.frequency.setValueAtTime(280, now);
+        osc1.frequency.linearRampToValueAtTime(160, now + 0.32);
+
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(290, now);
+        osc2.frequency.linearRampToValueAtTime(170, now + 0.32);
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'peaking';
+        filter.frequency.setValueAtTime(950, now);
+
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + 0.32);
+        osc2.stop(now + 0.32);
+        break;
+      }
+    }
   }
 
   // ミス入力音 (ペッ、ブッ)

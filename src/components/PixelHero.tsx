@@ -51,24 +51,6 @@ export const PixelHero: React.FC<PixelHeroProps> = ({
   isAttacking = false,
   playerHp
 }) => {
-  const pixelGrid = isAttacking ? HERO_PIXELS_ATTACK : HERO_PIXELS_IDLE;
-  const rows = pixelGrid.length;
-  const cols = pixelGrid[0].length;
-
-  const getColorValue = (char: string): string => {
-    switch (char) {
-      case 'K': return '#111827'; // ダークグレー/黒（アウトライン）
-      case 'H': return '#facc15'; // 髪の毛（イエローゴールド）
-      case 'S': return '#fed7aa'; // 肌色（ピーチ）
-      case 'C': return '#3b82f6'; // 鎧・服（ブルー）
-      case 'W': return '#e2e8f0'; // 剣の刃（シルバーグレー）
-      case 'G': return '#fbbf24'; // 剣の柄（ゴールド）
-      case 'R': return '#ef4444'; // マント（レッド）
-      default: return 'transparent'; // . = 透明
-    }
-  };
-
-  // HPに応じた表情やマントの変化をさせても面白いですが、シンプルにアニメーションを定義
   return (
     <div 
       className={`relative flex items-center justify-center transition-all duration-150 ${
@@ -78,28 +60,19 @@ export const PixelHero: React.FC<PixelHeroProps> = ({
       }`}
       style={{ width: 140, height: 140 }}
     >
-      <svg
-        viewBox={`0 0 ${cols} ${rows}`}
-        className="w-full h-full"
+      {/* 通常時の画像 */}
+      <img
+        src="/あなた.png"
+        alt="あなた"
+        className="w-full h-full object-contain"
         style={{ imageRendering: 'pixelated' }}
-      >
-        {pixelGrid.map((row, rIdx) => {
-          return row.split('').map((char, cIdx) => {
-            const pixelColor = getColorValue(char);
-            if (pixelColor === 'transparent') return null;
-            return (
-              <rect
-                key={`${rIdx}-${cIdx}`}
-                x={cIdx}
-                y={rIdx}
-                width={1}
-                height={1}
-                fill={pixelColor}
-              />
-            );
-          });
-        })}
-      </svg>
+        referrerPolicy="no-referrer"
+        onError={(e) => {
+          const target = e.currentTarget;
+          if (target.src.includes('/player.png')) return;
+          target.src = "/player.png";
+        }}
+      />
       
       {/* 被ダメージ時の赤いエフェクト */}
       {isDamaged && (

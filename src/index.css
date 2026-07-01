@@ -104,3 +104,81 @@ body {
 .animate-breathing {
   animation: breathing 1.5s ease-in-out infinite;
 }
+
+/* パーティクル爆発（バースト）アニメーション */
+@keyframes particle-burst-0 {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(0, -90px) scale(0); opacity: 0; }
+}
+@keyframes particle-burst-1 {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(64px, -64px) scale(0); opacity: 0; }
+}
+@keyframes particle-burst-2 {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(90px, 0) scale(0); opacity: 0; }
+}
+@keyframes particle-burst-3 {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(64px, 64px) scale(0); opacity: 0; }
+}
+@keyframes particle-burst-4 {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(0, 90px) scale(0); opacity: 0; }
+}
+@keyframes particle-burst-5 {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(-64px, 64px) scale(0); opacity: 0; }
+}
+@keyframes particle-burst-6 {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(-90px, 0) scale(0); opacity: 0; }
+}
+@keyframes particle-burst-7 {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(-64px, -64px) scale(0); opacity: 0; }
+}
+
+.animate-particle-0 { animation: particle-burst-0 0.8s cubic-bezier(0.1, 0.8, 0.3, 1) forwards; }
+.animate-particle-1 { animation: particle-burst-1 0.8s cubic-bezier(0.1, 0.8, 0.3, 1) forwards; }
+.animate-particle-2 { animation: particle-burst-2 0.8s cubic-bezier(0.1, 0.8, 0.3, 1) forwards; }
+.animate-particle-3 { animation: particle-burst-3 0.8s cubic-bezier(0.1, 0.8, 0.3, 1) forwards; }
+.animate-particle-4 { animation: particle-burst-4 0.8s cubic-bezier(0.1, 0.8, 0.3, 1) forwards; }
+.animate-particle-5 { animation: particle-burst-5 0.8s cubic-bezier(0.1, 0.8, 0.3, 1) forwards; }
+.animate-particle-6 { animation: particle-burst-6 0.8s cubic-bezier(0.1, 0.8, 0.3, 1) forwards; }
+.animate-particle-7 { animation: particle-burst-7 0.8s cubic-bezier(0.1, 0.8, 0.3, 1) forwards; }
+
+/* キラキラ・タイピングパーティクル浮遊アニメーション */
+@keyframes sparkle-float-0 {
+  0% { transform: translate(0, 0) rotate(0deg) scale(1.2); opacity: 1; }
+  100% { transform: translate(-35px, -45px) rotate(-90deg) scale(0); opacity: 0; }
+}
+@keyframes sparkle-float-1 {
+  0% { transform: translate(0, 0) rotate(0deg) scale(1.2); opacity: 1; }
+  100% { transform: translate(35px, -45px) rotate(90deg) scale(0); opacity: 0; }
+}
+@keyframes sparkle-float-2 {
+  0% { transform: translate(0, 0) rotate(0deg) scale(1.2); opacity: 1; }
+  100% { transform: translate(-45px, -5px) rotate(-60deg) scale(0); opacity: 0; }
+}
+@keyframes sparkle-float-3 {
+  0% { transform: translate(0, 0) rotate(0deg) scale(1.2); opacity: 1; }
+  100% { transform: translate(45px, -5px) rotate(60deg) scale(0); opacity: 0; }
+}
+@keyframes sparkle-float-4 {
+  0% { transform: translate(0, 0) rotate(0deg) scale(1.2); opacity: 1; }
+  100% { transform: translate(-20px, 35px) rotate(-120deg) scale(0); opacity: 0; }
+}
+@keyframes sparkle-float-5 {
+  0% { transform: translate(0, 0) rotate(0deg) scale(1.2); opacity: 1; }
+  100% { transform: translate(20px, 35px) rotate(120deg) scale(0); opacity: 0; }
+}
+
+.animate-sparkle-float-0 { animation: sparkle-float-0 0.5s cubic-bezier(0.1, 0.8, 0.3, 1) forwards; }
+.animate-sparkle-float-1 { animation: sparkle-float-1 0.5s cubic-bezier(0.1, 0.8, 0.3, 1) forwards; }
+.animate-sparkle-float-2 { animation: sparkle-float-2 0.5s cubic-bezier(0.1, 0.8, 0.3, 1) forwards; }
+.animate-sparkle-float-3 { animation: sparkle-float-3 0.5s cubic-bezier(0.1, 0.8, 0.3, 1) forwards; }
+.animate-sparkle-float-4 { animation: sparkle-float-4 0.5s cubic-bezier(0.1, 0.8, 0.3, 1) forwards; }
+.animate-sparkle-float-5 { animation: sparkle-float-5 0.5s cubic-bezier(0.1, 0.8, 0.3, 1) forwards; }
+
+

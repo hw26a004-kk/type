@@ -22,6 +22,7 @@ import { PixelMonster } from './components/PixelMonster';
 import { PixelHero } from './components/PixelHero';
 import { MonsterBook } from './components/MonsterBook';
 import { gameSound } from './components/SoundEngine';
+import { TypingEngine } from './utils/typingEngine';
 
 export default function App() {
   // ゲームの基本状態
@@ -38,6 +39,7 @@ export default function App() {
   const [currentSentence, setCurrentSentence] = useState<Sentence | null>(null);
   const [currentMonster, setCurrentMonster] = useState<Monster | null>(null);
   const [typedIndex, setTypedIndex] = useState<number>(0);
+  const [typingEngine, setTypingEngine] = useState<TypingEngine | null>(null);
 
   // 統計情報
   const [stats, setStats] = useState<GameStats>({
@@ -81,6 +83,16 @@ export default function App() {
 
   // キーボード表示用のハイライト
   const [lastKeyPressed, setLastKeyPressed] = useState<string | null>(null);
+
+  // タイピング成功時のキラキラパーティクル
+  const [typeParticles, setTypeParticles] = useState<{
+    id: string;
+    char: string;
+    color: string;
+    animIndex: number;
+    size: number;
+    isSparkle: boolean;
+  }[]>([]);
 
   // タイマー参照
   const attackTimerRef = useRef<any>(null);
@@ -127,10 +139,15 @@ export default function App() {
     const monsters = STAGE_MONSTERS[stage];
 
     if (sentences && monsters && sentences[monsterIdx] && monsters[monsterIdx]) {
-      setCurrentSentence(sentences[monsterIdx]);
+      const sentence = sentences[monsterIdx];
+      setCurrentSentence(sentence);
       setCurrentMonster(monsters[monsterIdx]);
       setTypedIndex(0);
       setEnemyAttackGauge(0);
+      setTypingEngine(new TypingEngine(sentence.kana));
+
+      // モンスター登場時の鳴き声を鳴らす
+      gameSound.playMonsterRoar(monsters[monsterIdx].pixelType);
     }
   };
 
@@ -215,7 +232,7 @@ export default function App() {
 
   // --- タイピング入力処理 ---
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    if (gameState !== 'playing' || !currentSentence) return;
+    if (gameState !== 'playing' || !currentSentence || !typingEngine) return;
 
     const key = e.key.toLowerCase();
     
@@ -228,19 +245,37 @@ export default function App() {
     setLastKeyPressed(e.key);
     setTimeout(() => setLastKeyPressed(null), 150);
 
-    const targetChar = currentSentence.romaji[typedIndex].toLowerCase();
-
     // 入力統計更新
     setStats((prev) => ({
       ...prev,
       totalKeysTyped: prev.totalKeysTyped + 1
     }));
 
-    if (key === targetChar) {
+    // タイピング判定
+    const typingResult = typingEngine.type(key);
+
+    if (typingResult.success) {
       // 正解！
       gameSound.playTypeSound();
-      const nextIndex = typedIndex + 1;
-      setTypedIndex(nextIndex);
+      
+      const progress = typingEngine.getProgress();
+      setTypedIndex(progress.typed.length);
+
+      // キラキラパーティクルを生成
+      const colors = [
+        'text-yellow-400', 'text-blue-400', 'text-green-400', 
+        'text-red-400', 'text-purple-400', 'text-pink-400', 'text-white'
+      ];
+      const timestamp = Date.now();
+      const newParticles = Array.from({ length: 6 }).map((_, i) => ({
+        id: `${timestamp}-${i}-${Math.random()}`,
+        char: e.key.toUpperCase(),
+        color: colors[Math.floor(Math.random() * colors.length)],
+        animIndex: i,
+        size: Math.floor(Math.random() * 4) + 12, // 12px ~ 16px
+        isSparkle: Math.random() > 0.4
+      }));
+      setTypeParticles((prev) => [...prev, ...newParticles].slice(-30));
 
       setStats((prev) => ({
         ...prev,
@@ -249,7 +284,7 @@ export default function App() {
       }));
 
       // 文章の終わりまで打ち切ったか？
-      if (nextIndex >= currentSentence.romaji.length) {
+      if (typingResult.isFinished) {
         handleSentenceComplete();
       }
     } else {
@@ -279,7 +314,7 @@ export default function App() {
         missCount: prev.missCount + 1
       }));
     }
-  }, [gameState, currentSentence, typedIndex, difficulty]);
+  }, [gameState, currentSentence, typingEngine, difficulty]);
 
   // キーダウンのリスナー登録
   useEffect(() => {
@@ -331,7 +366,7 @@ export default function App() {
         setCurrentMonsterIndex(nextIdx);
         setupMonsterAndSentence(currentStage, nextIdx);
       }
-    }, 600);
+    }, 1000);
   };
 
   // --- ステージクリア処理 ---
@@ -506,7 +541,7 @@ export default function App() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="flex flex-col gap-6"
+              className={`flex flex-col gap-6 ${isHeroAttacking ? 'animate-shake' : ''}`}
             >
               {/* 上部ステータスバー */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -603,13 +638,41 @@ export default function App() {
                   </div>
 
                   {/* モンスタードット絵 */}
-                  <PixelMonster
-                    type={currentMonster.pixelType}
-                    color={currentMonster.color}
-                    isDamaged={isMonsterDamaged}
-                    isAttacking={isMonsterAttacking}
-                    size={160}
-                  />
+                  <div className="relative flex items-center justify-center w-[160px] h-[160px]">
+                    {/* 敵の背後に飛び散るレトロパーティクルエフェクト */}
+                    {isMonsterDamaged && (
+                      <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-0">
+                        {/* 金色とオレンジ色の火花ドットパーティクル */}
+                        <div className="absolute w-3.5 h-3.5 bg-yellow-400 border border-yellow-200 animate-particle-0" />
+                        <div className="absolute w-3.5 h-3.5 bg-orange-500 border border-orange-300 animate-particle-1" />
+                        <div className="absolute w-3.5 h-3.5 bg-red-500 border border-red-300 animate-particle-2" />
+                        <div className="absolute w-3.5 h-3.5 bg-yellow-400 border border-yellow-200 animate-particle-3" />
+                        <div className="absolute w-3.5 h-3.5 bg-orange-500 border border-orange-300 animate-particle-4" />
+                        <div className="absolute w-3.5 h-3.5 bg-red-500 border border-red-300 animate-particle-5" />
+                        <div className="absolute w-3.5 h-3.5 bg-yellow-400 border border-yellow-200 animate-particle-6" />
+                        <div className="absolute w-3.5 h-3.5 bg-orange-500 border border-orange-300 animate-particle-7" />
+
+                        {/* 時間差で放たれるサブ粒子 */}
+                        <div className="absolute w-2.5 h-2.5 bg-white border border-yellow-100 animate-particle-0 [animation-delay:100ms]" />
+                        <div className="absolute w-2.5 h-2.5 bg-yellow-300 border border-yellow-100 animate-particle-1 [animation-delay:100ms]" />
+                        <div className="absolute w-2.5 h-2.5 bg-orange-400 border border-orange-200 animate-particle-2 [animation-delay:100ms]" />
+                        <div className="absolute w-2.5 h-2.5 bg-white border border-yellow-100 animate-particle-3 [animation-delay:100ms]" />
+                        <div className="absolute w-2.5 h-2.5 bg-yellow-300 border border-yellow-100 animate-particle-4 [animation-delay:100ms]" />
+                        <div className="absolute w-2.5 h-2.5 bg-orange-400 border border-orange-200 animate-particle-5 [animation-delay:100ms]" />
+                        <div className="absolute w-2.5 h-2.5 bg-white border border-yellow-100 animate-particle-6 [animation-delay:100ms]" />
+                        <div className="absolute w-2.5 h-2.5 bg-yellow-300 border border-yellow-100 animate-particle-7 [animation-delay:100ms]" />
+                      </div>
+                    )}
+                    <div className="relative z-10">
+                      <PixelMonster
+                        type={currentMonster.pixelType}
+                        color={currentMonster.color}
+                        isDamaged={isMonsterDamaged}
+                        isAttacking={isMonsterAttacking}
+                        size={160}
+                      />
+                    </div>
+                  </div>
 
                   {/* モンスターHP（入力進捗連動） */}
                   <div className="w-full">
@@ -653,8 +716,24 @@ export default function App() {
                 </div>
 
                 {/* 日本語文章 */}
-                <div className="text-xl md:text-2xl font-bold text-yellow-300 text-center select-none mt-2">
+                <div className="text-xl md:text-2xl font-bold text-yellow-300 text-center select-none mt-2 relative">
                   {currentSentence.japanese}
+
+                  {/* タイピング成功時のウィンドウ中央でのキラキラエフェクト */}
+                  <span className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-visible z-20">
+                    {typeParticles.map((p) => (
+                      <span
+                        key={`spell-${p.id}`}
+                        className={`absolute font-press-start select-none font-extrabold animate-sparkle-float-${p.animIndex} ${p.color}`}
+                        style={{
+                          fontSize: `${p.size - 2}px`,
+                          textShadow: '0 0 6px currentColor'
+                        }}
+                      >
+                        ✦
+                      </span>
+                    ))}
+                  </span>
                 </div>
 
                 {/* かな表記 */}
@@ -663,24 +742,35 @@ export default function App() {
                 </div>
 
                 {/* ローマ字タイピング表記（ハイライト付き） */}
-                <div className="text-lg md:text-xl font-mono tracking-wider text-center bg-gray-950 p-3 rounded border border-gray-800 select-none my-2 leading-relaxed break-all">
-                  {/* 入力済み部分 */}
-                  <span className="text-green-500 font-bold bg-green-950/40 px-1 rounded">
-                    {currentSentence.romaji.substring(0, typedIndex)}
-                  </span>
-                  
-                  {/* 次のターゲット一文字 */}
-                  {typedIndex < currentSentence.romaji.length && (
-                    <span className="text-black bg-yellow-400 font-extrabold px-1.5 animate-pulse rounded border border-yellow-200 mx-0.5">
-                      {currentSentence.romaji[typedIndex] === ' ' ? '␣' : currentSentence.romaji[typedIndex]}
-                    </span>
-                  )}
+                {typingEngine ? (() => {
+                  const progress = typingEngine.getProgress();
+                  return (
+                    <div className="text-lg md:text-xl font-mono tracking-wider text-center bg-gray-950 p-3 rounded border border-gray-800 select-none my-2 leading-relaxed break-all">
+                      {/* 入力済み部分 */}
+                      <span className="text-green-500 font-bold bg-green-950/40 px-1 rounded">
+                        {progress.typed}
+                      </span>
+                      
+                      {/* 次のターゲット一文字 */}
+                      {progress.current && (
+                        <span className="text-black bg-yellow-400 font-extrabold px-1.5 animate-pulse rounded border border-yellow-200 mx-0.5">
+                          {progress.current === ' ' ? '␣' : progress.current}
+                        </span>
+                      )}
 
-                  {/* 未入力部分 */}
-                  <span className="text-gray-500">
-                    {currentSentence.romaji.substring(typedIndex + 1)}
-                  </span>
-                </div>
+                      {/* 未入力部分 */}
+                      <span className="text-gray-500">
+                        {progress.remaining}
+                      </span>
+                    </div>
+                  );
+                })() : (
+                  <div className="text-lg md:text-xl font-mono tracking-wider text-center bg-gray-950 p-3 rounded border border-gray-800 select-none my-2 leading-relaxed break-all">
+                    <span className="text-gray-500">{currentSentence.romaji}</span>
+                  </div>
+                )}
+
+
 
                 {/* RPG風フレーバーテキスト */}
                 <div className="text-xs text-gray-500 text-center flex items-center justify-center gap-1">
@@ -689,8 +779,29 @@ export default function App() {
               </div>
 
               {/* キーボードハイライト（簡易表示） */}
-              <div className="pixel-border p-3 bg-black/50 text-center text-xs flex justify-between items-center text-gray-400">
-                <span>入力中のキー: <strong className="text-yellow-400 font-press-start text-sm">{lastKeyPressed ? lastKeyPressed.toUpperCase() : 'NONE'}</strong></span>
+              <div className="pixel-border p-3 bg-black/50 text-center text-xs flex justify-between items-center text-gray-400 relative">
+                <span className="relative flex items-center gap-1">
+                  入力中のキー: 
+                  <strong className="text-yellow-400 font-press-start text-sm inline-block relative px-1.5 min-w-[20px]">
+                    {lastKeyPressed ? lastKeyPressed.toUpperCase() : 'NONE'}
+                    
+                    {/* タイピング成功時の文字・キラキラパーティクルエフェクト */}
+                    <span className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-visible z-30">
+                      {typeParticles.map((p) => (
+                        <span
+                          key={`key-${p.id}`}
+                          className={`absolute font-press-start select-none font-extrabold animate-sparkle-float-${p.animIndex} ${p.color}`}
+                          style={{
+                            fontSize: `${p.size}px`,
+                            textShadow: '0 0 4px currentColor'
+                          }}
+                        >
+                          {p.isSparkle ? '✦' : p.char}
+                        </span>
+                      ))}
+                    </span>
+                  </strong>
+                </span>
                 <span className="font-press-start text-[10px]">STAGE PROGRESS: {currentMonsterIndex + 1} / 10</span>
               </div>
             </motion.div>
